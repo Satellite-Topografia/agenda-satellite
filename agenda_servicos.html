@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Agenda - Satellite Topografia</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--azul:#1A3A5C;--azul2:#2563A8;--amarelo:#F5A800;--fundo:#F0F4F8;--branco:#FFFFFF;--cinza1:#E2E8F0;--cinza2:#94A3B8;--texto:#1E293B;--verde:#16A34A;--vermelho:#DC2626;--radius:10px;--sombra:0 2px 12px rgba(0,0,0,0.10);}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--fundo);color:var(--texto);min-height:100vh;}
+header{background:var(--azul);color:#fff;padding:16px 20px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,0.25);}
+.logo-box{width:42px;height:42px;background:var(--amarelo);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;color:var(--azul);flex-shrink:0;}
+header h1{font-size:17px;font-weight:700;line-height:1.2;}
+header p{font-size:12px;color:#93C5FD;}
+.tabs{display:flex;background:var(--azul);border-top:1px solid rgba(255,255,255,0.12);}
+.tab-btn{flex:1;padding:11px 8px;background:none;border:none;color:#93C5FD;font-size:13px;font-weight:600;cursor:pointer;border-bottom:3px solid transparent;}
+.tab-btn.active{color:var(--amarelo);border-bottom-color:var(--amarelo);}
+.tab-content{display:none;padding:20px 16px 80px;}
+.tab-content.active{display:block;}
+.card{background:var(--branco);border-radius:var(--radius);box-shadow:var(--sombra);padding:18px;margin-bottom:16px;}
+.card-title{font-size:13px;font-weight:700;color:var(--azul2);text-transform:uppercase;letter-spacing:.05em;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid var(--cinza1);}
+.campo-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.campo-full{grid-column:1/-1;}
+label{display:block;font-size:12px;font-weight:600;color:var(--cinza2);margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em;}
+input,select,textarea{width:100%;padding:10px 12px;border:1.5px solid var(--cinza1);border-radius:7px;font-size:15px;color:var(--texto);background:var(--branco);-webkit-appearance:none;appearance:none;}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--azul2);}
+textarea{resize:vertical;min-height:80px;}
+.campo-km{position:relative;}
+.campo-km::after{content:'km';position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--cinza2);font-size:13px;font-weight:600;pointer-events:none;}
+.campo-km input{padding-right:36px;}
+.aux-lista{display:flex;flex-direction:column;gap:8px;margin-bottom:10px;}
+.aux-item{display:flex;gap:8px;align-items:center;}
+.aux-item input{flex:1;}
+.btn-rm{width:34px;height:34px;background:#FEE2E2;border:none;border-radius:6px;color:var(--vermelho);font-size:18px;cursor:pointer;flex-shrink:0;-webkit-appearance:none;}
+.btn-add-aux{width:100%;padding:9px;border:2px dashed var(--cinza1);border-radius:7px;background:none;color:var(--azul2);font-size:13px;font-weight:600;cursor:pointer;-webkit-appearance:none;}
+.btn-salvar{width:100%;padding:15px;background:var(--azul2);color:#fff;border:none;border-radius:var(--radius);font-size:16px;font-weight:700;cursor:pointer;margin-top:4px;-webkit-appearance:none;}
+.btn-limpar{width:100%;padding:11px;background:none;color:var(--cinza2);border:1.5px solid var(--cinza1);border-radius:var(--radius);font-size:14px;font-weight:600;cursor:pointer;margin-top:8px;-webkit-appearance:none;}
+.toast{position:fixed;bottom:24px;left:50%;-webkit-transform:translateX(-50%) translateY(80px);transform:translateX(-50%) translateY(80px);background:var(--verde);color:#fff;padding:12px 24px;border-radius:30px;font-weight:700;font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,0.2);-webkit-transition:-webkit-transform .3s;transition:transform .3s;z-index:999;white-space:nowrap;}
+.toast.show{-webkit-transform:translateX(-50%) translateY(0);transform:translateX(-50%) translateY(0);}
+.barra-topo{display:flex;gap:10px;margin-bottom:16px;align-items:center;flex-wrap:wrap;}
+.barra-topo input{flex:1;min-width:160px;font-size:14px;padding:10px 12px;}
+.btn-excel{padding:10px 16px;background:var(--verde);color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap;-webkit-appearance:none;}
+.sem-registros{text-align:center;padding:48px 20px;color:var(--cinza2);}
+.icone-vazio{font-size:48px;margin-bottom:12px;}
+.contador{font-size:12px;color:var(--cinza2);font-weight:600;margin-bottom:12px;}
+.reg-card{background:var(--branco);border-radius:var(--radius);box-shadow:var(--sombra);padding:14px 16px;margin-bottom:12px;border-left:4px solid var(--azul2);}
+.reg-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;gap:10px;}
+.reg-os{font-size:12px;font-weight:700;color:var(--azul2);text-transform:uppercase;}
+.reg-data{font-size:12px;color:var(--cinza2);flex-shrink:0;}
+.reg-cliente{font-size:16px;font-weight:700;color:var(--texto);margin-bottom:4px;}
+.reg-local{font-size:13px;color:var(--cinza2);margin-bottom:10px;}
+.reg-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;}
+.chip{background:var(--fundo);border-radius:20px;padding:3px 10px;font-size:12px;color:var(--azul);font-weight:600;border:1px solid var(--cinza1);}
+.chip-servico{background:#EFF6FF;color:#1D4ED8;border-color:#BFDBFE;}
+.reg-desc{font-size:13px;color:#475569;background:var(--fundo);border-radius:6px;padding:8px 10px;margin-bottom:10px;line-height:1.5;}
+.reg-acoes{display:flex;gap:8px;justify-content:flex-end;}
+.btn-del{padding:6px 12px;background:#FEE2E2;color:var(--vermelho);border:none;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;-webkit-appearance:none;}
+.modal-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.55);z-index:200;align-items:flex-end;justify-content:center;}
+.modal-overlay.open{display:flex;}
+.modal-box{background:var(--branco);width:100%;max-width:700px;max-height:88vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;overflow:hidden;}
+.modal-header{background:var(--azul);color:#fff;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.modal-header h2{font-size:15px;font-weight:700;}
+.modal-header small{font-size:12px;color:#93C5FD;display:block;margin-top:2px;}
+.btn-fechar-modal{background:rgba(255,255,255,0.15);border:none;color:#fff;font-size:20px;width:34px;height:34px;border-radius:50%;cursor:pointer;-webkit-appearance:none;}
+.modal-tabela-wrap{overflow:auto;flex:1;}
+.preview-table{border-collapse:collapse;font-size:12px;width:max-content;min-width:100%;}
+.preview-table th{background:var(--azul);color:#fff;padding:9px 12px;text-align:left;white-space:nowrap;font-size:11px;font-weight:700;position:sticky;top:0;}
+.preview-table td{padding:8px 12px;border-bottom:1px solid var(--cinza1);white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis;}
+.preview-table tr:nth-child(even) td{background:var(--fundo);}
+.modal-footer{padding:14px 16px;border-top:1px solid var(--cinza1);display:flex;gap:10px;flex-shrink:0;}
+.modal-info{padding:10px 16px 0;font-size:12px;color:var(--cinza2);text-align:center;flex-shrink:0;}
+.btn-confirmar-excel{flex:1;padding:13px;background:var(--verde);color:#fff;border:none;border-radius:9px;font-size:15px;font-weight:700;cursor:pointer;-webkit-appearance:none;}
+.btn-cancelar-modal{padding:13px 18px;background:var(--fundo);color:var(--cinza2);border:1.5px solid var(--cinza1);border-radius:9px;font-size:15px;font-weight:600;cursor:pointer;-webkit-appearance:none;}
+.modal-export{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.55);z-index:300;align-items:flex-end;justify-content:center;}
+.modal-export.open{display:flex;}
+.modal-export-box{background:var(--branco);width:100%;max-width:700px;max-height:90vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;overflow:hidden;}
+.export-header{background:var(--verde);color:#fff;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;border-radius:18px 18px 0 0;}
+.export-header h2{font-size:15px;font-weight:700;}
+.export-header small{font-size:12px;color:#BBF7D0;display:block;margin-top:2px;}
+.export-body{padding:16px;overflow-y:auto;flex:1;}
+.export-opcao{background:var(--fundo);border:2px solid var(--cinza1);border-radius:12px;padding:16px;margin-bottom:12px;cursor:pointer;}
+.export-opcao-titulo{font-size:15px;font-weight:700;color:var(--texto);margin-bottom:4px;}
+.export-opcao-desc{font-size:13px;color:var(--cinza2);line-height:1.4;}
+.badge{background:var(--verde);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;margin-left:6px;}
+.export-footer{padding:14px 16px;border-top:1px solid var(--cinza1);flex-shrink:0;}
+.btn-fechar-export{width:100%;padding:13px;background:var(--fundo);color:var(--cinza2);border:1.5px solid var(--cinza1);border-radius:9px;font-size:15px;font-weight:600;cursor:pointer;-webkit-appearance:none;}
+.modal-csv{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.55);z-index:400;align-items:flex-end;justify-content:center;}
+.modal-csv.open{display:flex;}
+.modal-csv-box{background:var(--branco);width:100%;max-width:700px;max-height:85vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;overflow:hidden;}
+.csv-header{background:var(--azul2);color:#fff;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;border-radius:18px 18px 0 0;}
+.csv-header h2{font-size:15px;font-weight:700;}
+.csv-header small{font-size:12px;color:#BFDBFE;display:block;margin-top:2px;}
+.csv-body{padding:14px 16px;overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:12px;}
+.instrucao-box{background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;padding:12px 14px;font-size:13px;color:#92400E;line-height:1.5;}
+textarea.csv-texto{font-family:monospace;font-size:11px;background:#F8FAFC;border:1.5px solid var(--cinza1);border-radius:8px;padding:10px;color:#334155;min-height:140px;resize:none;width:100%;}
+.csv-footer{padding:14px 16px;border-top:1px solid var(--cinza1);display:flex;gap:10px;flex-shrink:0;}
+.btn-copiar-csv{flex:1;padding:13px;background:var(--azul2);color:#fff;border:none;border-radius:9px;font-size:15px;font-weight:700;cursor:pointer;-webkit-appearance:none;}
+.btn-fechar-csv{padding:13px 16px;background:var(--fundo);color:var(--cinza2);border:1.5px solid var(--cinza1);border-radius:9px;font-size:15px;font-weight:600;cursor:pointer;-webkit-appearance:none;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-box">ST</div>
+  <div>
+    <h1>Agenda de Servicos</h1>
+    <p>Satellite Topografia Ltda</p>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" id="btn-tab-novo" onclick="trocarTab('novo')">+ Novo</button>
+  <button class="tab-btn" id="btn-tab-lista" onclick="trocarTab('lista')">Lista</button>
+</div>
+
+<div id="tab-novo" class="tab-content active">
+  <div class="card">
+    <div class="card-title">Identificacao</div>
+    <div class="campo-grid">
+      <div><label>Data *</label><input type="date" id="data"></div>
+      <div><label>Ordem de Servico *</label><input type="text" id="os" placeholder="OS-001"></div>
+      <div class="campo-full"><label>Cliente *</label><input type="text" id="cliente" placeholder="Nome do cliente"></div>
+      <div class="campo-full">
+        <label>Servico</label>
+        <select id="servico" onchange="toggleServicoOutro(this)">
+          <option value="">-- Selecione --</option>
+          <option value="Levantamento de perimetro">Levantamento de perimetro</option>
+          <option value="Locacao">Locacao</option>
+          <option value="Titulacao">Titulacao</option>
+          <option value="Georreferenciamento">Georreferenciamento</option>
+          <option value="__outro__">Outro (digitar)</option>
+        </select>
+        <input type="text" id="servico_outro" placeholder="Digite o tipo de servico..." style="display:none;margin-top:8px;">
+      </div>
+      <div class="campo-full"><label>Local / Propriedade</label><input type="text" id="local" placeholder="Fazenda, municipio..."></div>
+      <div class="campo-km"><label>Km rodados</label><input type="number" id="km" placeholder="0" min="0"></div>
+      <div><label>Equipamento</label><input type="text" id="equipamento" placeholder="GPS, Estacao..."></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Equipe</div>
+    <div style="margin-bottom:12px">
+      <label>Tecnico responsavel</label>
+      <input type="text" id="tecnico" placeholder="Nome do tecnico">
+    </div>
+    <label>Auxiliares</label>
+    <div class="aux-lista" id="aux-lista">
+      <div class="aux-item">
+        <input type="text" placeholder="Nome do auxiliar">
+        <button type="button" class="btn-rm" onclick="removerAux(this)">x</button>
+      </div>
+    </div>
+    <button type="button" class="btn-add-aux" id="btn-add-aux">+ Adicionar auxiliar</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Controle de Tempo</div>
+    <div class="campo-grid">
+      <div><label>Hora de Saida</label><input type="time" id="hora_entrada" onchange="calcHoras()"></div>
+      <div><label>Hora de Chegada</label><input type="time" id="hora_saida" onchange="calcHoras()"></div>
+      <div><label>Almoco (duracao)</label><input type="time" id="almoco" onchange="calcHoras()"></div>
+      <div><label>Deslocamento (duracao)</label><input type="time" id="deslocamento" onchange="calcHoras()"></div>
+      <div class="campo-full">
+        <label>Horas Trabalhadas</label>
+        <input type="text" id="horas" placeholder="Calculado automaticamente" readonly style="background:#F0FDF4;cursor:default;color:#15803D;font-weight:700;font-size:16px;">
+      </div>
+    </div>
+    <p style="font-size:11px;color:#94A3B8;margin-top:10px;">Formula: Chegada - Saida - Almoco - Deslocamento</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Descricao do Servico</div>
+    <textarea id="descricao" placeholder="Descreva as atividades realizadas..."></textarea>
+  </div>
+
+  <button type="button" class="btn-salvar" id="btn-salvar">Salvar Registro</button>
+  <button type="button" class="btn-limpar" onclick="limparForm()">Limpar formulario</button>
+</div>
+
+<div id="tab-lista" class="tab-content">
+  <div class="barra-topo">
+    <input type="text" id="busca" placeholder="Buscar cliente, OS, local..." oninput="renderLista()">
+    <button type="button" class="btn-excel" onclick="exportarExcel()">Exportar</button>
+  </div>
+  <div class="contador" id="contador"></div>
+  <div id="lista-container"></div>
+</div>
+
+<div class="modal-overlay" id="modal-previa">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div><h2>Previa da Planilha</h2><small id="modal-subtitulo"></small></div>
+      <button type="button" class="btn-fechar-modal" onclick="fecharModal()">X</button>
+    </div>
+    <p class="modal-info">Role para ver todas as colunas</p>
+    <div class="modal-tabela-wrap"><table class="preview-table" id="preview-table"></table></div>
+    <div class="modal-footer">
+      <button type="button" class="btn-cancelar-modal" onclick="fecharModal()">Cancelar</button>
+      <button type="button" class="btn-confirmar-excel" onclick="abrirOpcaoExport()">Proximo</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-export" id="modal-export">
+  <div class="modal-export-box">
+    <div class="export-header">
+      <div><h2>Como exportar?</h2><small>Escolha a melhor opcao</small></div>
+      <button type="button" class="btn-fechar-modal" onclick="fecharExport()">X</button>
+    </div>
+    <div class="export-body">
+      <div class="export-opcao" onclick="exportarNovaAba()">
+        <div class="export-opcao-titulo">Abrir como pagina web <span class="badge">iPhone</span></div>
+        <div class="export-opcao-desc">Abre os dados em nova aba. Toque em Compartilhar &rarr; Salvar em Arquivos.</div>
+      </div>
+      <div class="export-opcao" onclick="exportarPDF()">
+        <div class="export-opcao-titulo">Exportar como PDF <span class="badge">iPhone</span></div>
+        <div class="export-opcao-desc">Abre pagina de impressao. Toque em Compartilhar &rarr; Imprimir &rarr; Salvar PDF.</div>
+      </div>
+      <div class="export-opcao" onclick="abrirCopiarCSV()">
+        <div class="export-opcao-titulo">Copiar dados (CSV)</div>
+        <div class="export-opcao-desc">Copia todos os dados. Cole no Numbers ou Excel.</div>
+      </div>
+      <div class="export-opcao" onclick="exportarXLSX()">
+        <div class="export-opcao-titulo">Baixar .xlsx <span style="font-size:11px;color:var(--cinza2)">(computador)</span></div>
+        <div class="export-opcao-desc">Funciona melhor no Chrome ou Firefox no computador.</div>
+      </div>
+    </div>
+    <div class="export-footer">
+      <button type="button" class="btn-fechar-export" onclick="fecharExport()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-csv" id="modal-csv">
+  <div class="modal-csv-box">
+    <div class="csv-header">
+      <div><h2>Copiar dados CSV</h2><small>Selecione tudo e copie</small></div>
+      <button type="button" class="btn-fechar-modal" onclick="fecharCSV()">X</button>
+    </div>
+    <div class="csv-body">
+      <div class="instrucao-box">
+        <strong>Como usar no Numbers:</strong><br>
+        1. Toque em Copiar tudo abaixo<br>
+        2. Abra o Numbers e crie planilha nova<br>
+        3. Toque na celula A1 e Colar
+      </div>
+      <textarea class="csv-texto" id="csv-conteudo" readonly onclick="this.select()"></textarea>
+    </div>
+    <div class="csv-footer">
+      <button type="button" class="btn-fechar-csv" onclick="fecharCSV()">Fechar</button>
+      <button type="button" class="btn-copiar-csv" onclick="copiarCSV()">Copiar tudo</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwBvmZkYyYScF_I_uPwB9dh0xqc6RDYgf_GJA4vJPHmqKB6HcE_1vPE4-sRpbPhpq9T/exec';
+var registros = JSON.parse(localStorage.getItem('sat_agenda') || '[]');
+var CABECALHO = ['Data','OS','Cliente','Servico','Local','Km','Equipamento','Tecnico','Auxiliares','Hora Saida','Hora Chegada','Horas Trabalhadas','Almoco','Deslocamento','Descricao'];
+
+function trocarTab(tab) {
+  document.getElementById('btn-tab-novo').className = (tab === 'novo') ? 'tab-btn active' : 'tab-btn';
+  document.getElementById('btn-tab-lista').className = (tab === 'lista') ? 'tab-btn active' : 'tab-btn';
+  document.getElementById('tab-novo').className = (tab === 'novo') ? 'tab-content active' : 'tab-content';
+  document.getElementById('tab-lista').className = (tab === 'lista') ? 'tab-content active' : 'tab-content';
+  if (tab === 'lista') { carregarDoSheets(); }
+}
+
+function toggleServicoOutro(sel) {
+  var outro = document.getElementById('servico_outro');
+  if (sel.value === '__outro__') {
+    outro.style.display = 'block';
+  } else {
+    outro.style.display = 'none';
+    outro.value = '';
+  }
+}
+
+function criarItemAux() {
+  var div = document.createElement('div');
+  div.className = 'aux-item';
+  var inp = document.createElement('input');
+  inp.type = 'text';
+  inp.placeholder = 'Nome do auxiliar';
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'btn-rm';
+  btn.innerHTML = 'x';
+  btn.onclick = function() {
+    var lista = document.getElementById('aux-lista');
+    if (lista.children.length > 1) {
+      lista.removeChild(div);
+    }
+  };
+  div.appendChild(inp);
+  div.appendChild(btn);
+  return div;
+}
+
+function adicionarAux() {
+  var lista = document.getElementById('aux-lista');
+  lista.appendChild(criarItemAux());
+}
+
+function removerAux(btn) {
+  var lista = document.getElementById('aux-lista');
+  if (lista.children.length > 1) {
+    lista.removeChild(btn.parentNode);
+  }
+}
+
+function parseDuracao(str) {
+  if (!str) return 0;
+  var partes = str.split(':');
+  var h = parseInt(partes[0]) || 0;
+  var m = parseInt(partes[1]) || 0;
+  return h * 60 + m;
+}
+
+function calcHoras() {
+  var saida   = document.getElementById('hora_entrada').value;
+  var chegada = document.getElementById('hora_saida').value;
+  var el = document.getElementById('horas');
+  if (!saida || !chegada) { el.value = ''; return; }
+  var sp = saida.split(':');
+  var cp = chegada.split(':');
+  var total = (parseInt(cp[0]) * 60 + parseInt(cp[1])) - (parseInt(sp[0]) * 60 + parseInt(sp[1]));
+  if (total < 0) total += 1440;
+  var minAlm  = parseDuracao(document.getElementById('almoco').value);
+  var minDesl = parseDuracao(document.getElementById('deslocamento').value);
+  var trab = total - minAlm - minDesl;
+  if (trab < 0) { el.value = 'Verifique os valores'; return; }
+  var h = Math.floor(trab / 60);
+  var m = trab % 60;
+  el.value = h + 'h' + (m < 10 ? '0' : '') + m;
+}
+
+function salvarRegistro() {
+  var data = document.getElementById('data').value;
+  var os   = document.getElementById('os').value;
+  var cli  = document.getElementById('cliente').value;
+  if (!data || !os.trim() || !cli.trim()) {
+    alert('Preencha Data, OS e Cliente.');
+    return;
+  }
+  var auxLista = document.getElementById('aux-lista');
+  var auxItems = auxLista.getElementsByTagName('input');
+  var auxArr = [];
+  for (var i = 0; i < auxItems.length; i++) {
+    var v = auxItems[i].value.trim();
+    if (v) auxArr.push(v);
+  }
+  var servicoVal = document.getElementById('servico').value;
+  var servico = (servicoVal === '__outro__') ? document.getElementById('servico_outro').value.trim() : servicoVal;
+
+  var reg = {
+    id:           new Date().getTime(),
+    data:         data,
+    os:           os.trim(),
+    cliente:      cli.trim(),
+    servico:      servico,
+    local:        document.getElementById('local').value.trim(),
+    km:           document.getElementById('km').value.trim(),
+    equipamento:  document.getElementById('equipamento').value.trim(),
+    tecnico:      document.getElementById('tecnico').value.trim(),
+    auxiliares:   auxArr.join(', '),
+    hora_entrada: document.getElementById('hora_entrada').value,
+    hora_saida:   document.getElementById('hora_saida').value,
+    horas:        document.getElementById('horas').value,
+    almoco:       document.getElementById('almoco').value,
+    deslocamento: document.getElementById('deslocamento').value,
+    descricao:    document.getElementById('descricao').value.trim()
+  };
+
+  registros.unshift(reg);
+  localStorage.setItem('sat_agenda', JSON.stringify(registros));
+  mostrarToast('Salvando...');
+  limparForm();
+
+  var xhr = new XMLHttpRequest();
+  xhr.open('POST', SCRIPT_URL, true);
+  xhr.setRequestHeader('Content-Type', 'text/plain');
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4) {
+      if (xhr.status === 200) {
+        mostrarToast('Salvo no Google Sheets!');
+      } else {
+        mostrarToast('Salvo localmente (sem internet)');
+      }
+    }
+  };
+  xhr.onerror = function() { mostrarToast('Salvo localmente (sem internet)'); };
+  xhr.send(JSON.stringify(reg));
+}
+
+function limparForm() {
+  var ids = ['os','cliente','local','km','equipamento','tecnico','hora_entrada','hora_saida','horas','almoco','deslocamento','descricao','servico_outro'];
+  for (var i = 0; i < ids.length; i++) {
+    document.getElementById(ids[i]).value = '';
+  }
+  document.getElementById('servico').value = '';
+  document.getElementById('servico_outro').style.display = 'none';
+  document.getElementById('data').value = hoje();
+  var lista = document.getElementById('aux-lista');
+  while (lista.firstChild) lista.removeChild(lista.firstChild);
+  lista.appendChild(criarItemAux());
+}
+
+function carregarDoSheets() {
+  document.getElementById('contador').textContent = 'Sincronizando...';
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', SCRIPT_URL, true);
+  xhr.onreadystatechange = function() {
+    if (xhr.readyState === 4) {
+      if (xhr.status === 200) {
+        try {
+          var dados = JSON.parse(xhr.responseText);
+          if (Array.isArray(dados) && dados.length > 0) {
+            var arr = [];
+            for (var i = 0; i < dados.length; i++) {
+              var r = dados[i];
+              arr.push({
+                id:           r['ID'],
+                data:         r['Data'],
+                os:           r['OS'],
+                cliente:      r['Cliente'],
+                servico:      r['Servico'] || r['\u0053ervi\u00e7o'] || '',
+                local:        r['Local'],
+                km:           r['Km'],
+                equipamento:  r['Equipamento'],
+                tecnico:      r['\u0054\u00e9cnico'] || r['Tecnico'] || '',
+                auxiliares:   r['Auxiliares'],
+                hora_entrada: r['Hora Sa\u00edda'] || r['Hora Saida'] || '',
+                hora_saida:   r['Hora Chegada'],
+                horas:        r['Horas Trabalhadas'],
+                almoco:       r['Almo\u00e7o'] || r['Almoco'] || '',
+                deslocamento: r['Deslocamento'],
+                descricao:    r['Descri\u00e7\u00e3o'] || r['Descricao'] || ''
+              });
+            }
+            arr.reverse();
+            registros = arr;
+            localStorage.setItem('sat_agenda', JSON.stringify(registros));
+          }
+        } catch(e) {}
+      }
+      renderLista();
+    }
+  };
+  xhr.onerror = function() { renderLista(); };
+  xhr.send();
+}
+
+function renderLista() {
+  var q = (document.getElementById('busca').value || '').toLowerCase();
+  var filtrados = [];
+  for (var i = 0; i < registros.length; i++) {
+    var r = registros[i];
+    var texto = (r.cliente || '') + (r.os || '') + (r.local || '') + (r.tecnico || '') + (r.descricao || '');
+    if (texto.toLowerCase().indexOf(q) !== -1) filtrados.push(r);
+  }
+  document.getElementById('contador').textContent = filtrados.length + ' registro(s)';
+  var cont = document.getElementById('lista-container');
+  if (!filtrados.length) {
+    cont.innerHTML = '<div class="sem-registros"><div class="icone-vazio">[ ]</div><p>Nenhum registro encontrado.</p></div>';
+    return;
+  }
+  var html = '';
+  for (var j = 0; j < filtrados.length; j++) {
+    var r = filtrados[j];
+    html += '<div class="reg-card">';
+    html += '<div class="reg-header"><span class="reg-os">OS: ' + esc(r.os) + '</span><span class="reg-data">' + fmtData(r.data) + '</span></div>';
+    html += '<div class="reg-cliente">' + esc(r.cliente) + '</div>';
+    if (r.servico) html += '<div style="margin-bottom:6px"><span class="chip chip-servico">' + esc(r.servico) + '</span></div>';
+    if (r.local)   html += '<div class="reg-local">' + esc(r.local) + '</div>';
+    html += '<div class="reg-chips">';
+    if (r.tecnico)     html += '<span class="chip">Tec: ' + esc(r.tecnico) + '</span>';
+    if (r.horas)       html += '<span class="chip">' + esc(r.horas) + '</span>';
+    if (r.km)          html += '<span class="chip">' + esc(r.km) + ' km</span>';
+    if (r.equipamento) html += '<span class="chip">' + esc(r.equipamento) + '</span>';
+    if (r.auxiliares)  html += '<span class="chip">Aux: ' + esc(r.auxiliares) + '</span>';
+    html += '</div>';
+    if (r.descricao) html += '<div class="reg-desc">' + esc(r.descricao) + '</div>';
+    html += '<div class="reg-acoes"><button type="button" class="btn-del" onclick="deletar(' + r.id + ')">Excluir</button></div>';
+    html += '</div>';
+  }
+  cont.innerHTML = html;
+}
+
+function deletar(id) {
+  if (!confirm('Excluir este registro?')) return;
+  var novo = [];
+  for (var i = 0; i < registros.length; i++) {
+    if (registros[i].id != id) novo.push(registros[i]);
+  }
+  registros = novo;
+  localStorage.setItem('sat_agenda', JSON.stringify(registros));
+  renderLista();
+}
+
+function gerarLinhas() {
+  var linhas = [];
+  for (var i = 0; i < registros.length; i++) {
+    var r = registros[i];
+    linhas.push([fmtData(r.data),r.os,r.cliente,r.servico,r.local,r.km,r.equipamento,r.tecnico,r.auxiliares,r.hora_entrada,r.hora_saida,r.horas,r.almoco,r.deslocamento,r.descricao]);
+  }
+  return linhas;
+}
+
+function exportarExcel() {
+  if (!registros.length) { alert('Nenhum registro para exportar.'); return; }
+  var linhas = gerarLinhas();
+  var table  = document.getElementById('preview-table');
+  var thHtml = '<thead><tr>';
+  for (var i = 0; i < CABECALHO.length; i++) thHtml += '<th>' + CABECALHO[i] + '</th>';
+  thHtml += '</tr></thead>';
+  var tbHtml = '<tbody>';
+  for (var j = 0; j < linhas.length; j++) {
+    tbHtml += '<tr>';
+    for (var k = 0; k < linhas[j].length; k++) tbHtml += '<td>' + esc(String(linhas[j][k] || '')) + '</td>';
+    tbHtml += '</tr>';
+  }
+  tbHtml += '</tbody>';
+  table.innerHTML = thHtml + tbHtml;
+  document.getElementById('modal-subtitulo').textContent = registros.length + ' registro(s)';
+  document.getElementById('modal-previa').className = 'modal-overlay open';
+}
+
+function fecharModal() { document.getElementById('modal-previa').className = 'modal-overlay'; }
+function abrirOpcaoExport() { fecharModal(); document.getElementById('modal-export').className = 'modal-export open'; }
+function fecharExport() { document.getElementById('modal-export').className = 'modal-export'; }
+
+function exportarNovaAba() {
+  fecharExport();
+  var linhas = gerarLinhas();
+  var thH = '';
+  for (var i = 0; i < CABECALHO.length; i++) thH += '<th>' + CABECALHO[i] + '</th>';
+  var tbH = '';
+  for (var j = 0; j < linhas.length; j++) {
+    tbH += '<tr>';
+    for (var k = 0; k < linhas[j].length; k++) tbH += '<td>' + esc(String(linhas[j][k] || '')) + '</td>';
+    tbH += '</tr>';
+  }
+  var conteudo = '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agenda</title><style>body{font-family:sans-serif;font-size:12px;padding:12px}h2{color:#1A3A5C;margin-bottom:8px}.dica{background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;padding:10px;font-size:12px;color:#92400E;margin-bottom:12px}table{border-collapse:collapse;width:100%;min-width:900px}th{background:#1A3A5C;color:#fff;padding:8px 10px;text-align:left;white-space:nowrap;font-size:11px}td{padding:7px 10px;border-bottom:1px solid #e2e8f0;white-space:nowrap}tr:nth-child(even) td{background:#f0f4f8}.wrap{overflow-x:auto}</style></head><body><h2>Agenda de Servicos - Satellite Topografia</h2><div class="dica">iPhone: toque em Compartilhar &rarr; Salvar em Arquivos</div><div class="wrap"><table><thead><tr>' + thH + '</tr></thead><tbody>' + tbH + '</tbody></table></div></body></html>';
+  var blob = new Blob([conteudo], {type:'text/html;charset=utf-8'});
+  var url  = URL.createObjectURL(blob);
+  window.open(url, '_blank');
+  mostrarToast('Pagina aberta!');
+}
+
+function exportarPDF() {
+  fecharExport();
+  var data = new Date().toLocaleDateString('pt-BR');
+  var cards = '';
+  for (var i = 0; i < registros.length; i++) {
+    var r = registros[i];
+    cards += '<div class="c"><div class="ct"><span class="cos">OS: ' + esc(r.os) + '</span><span class="cdt">' + fmtData(r.data) + '</span></div>';
+    cards += '<div class="ccli">' + esc(r.cliente) + '</div>';
+    if (r.servico)      cards += '<div class="cdet">Servico: ' + esc(r.servico) + '</div>';
+    if (r.local)        cards += '<div class="cdet">Local: ' + esc(r.local) + '</div>';
+    if (r.tecnico)      cards += '<div class="cdet">Tecnico: ' + esc(r.tecnico) + '</div>';
+    if (r.auxiliares)   cards += '<div class="cdet">Auxiliares: ' + esc(r.auxiliares) + '</div>';
+    if (r.equipamento)  cards += '<div class="cdet">Equipamento: ' + esc(r.equipamento) + '</div>';
+    if (r.km)           cards += '<div class="cdet">Km: ' + esc(r.km) + '</div>';
+    if (r.hora_entrada) cards += '<div class="cdet">Saida: ' + esc(r.hora_entrada) + '</div>';
+    if (r.hora_saida)   cards += '<div class="cdet">Chegada: ' + esc(r.hora_saida) + '</div>';
+    if (r.horas)        cards += '<div class="cdet">Horas trabalhadas: ' + esc(r.horas) + '</div>';
+    if (r.descricao)    cards += '<div class="cdesc">' + esc(r.descricao) + '</div>';
+    cards += '</div>';
+  }
+  var conteudo = '<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agenda PDF</title><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:sans-serif;background:#f0f4f8;color:#1E293B;padding:16px}.cab{background:#1A3A5C;color:#fff;border-radius:10px;padding:16px;margin-bottom:12px}.cab h2{font-size:15px}.cab p{font-size:12px;color:#93C5FD;margin-top:4px}.dica{background:#FFF7ED;border:1px solid #FED7AA;border-radius:8px;padding:12px;font-size:13px;color:#92400E;margin-bottom:12px;line-height:1.5}.btimp{display:block;width:100%;padding:14px;background:#DC2626;color:#fff;border:none;border-radius:9px;font-size:15px;font-weight:700;cursor:pointer;margin-bottom:12px}.c{background:#fff;border-radius:10px;border-left:4px solid #2563A8;padding:14px;margin-bottom:10px;page-break-inside:avoid}.ct{display:flex;justify-content:space-between;margin-bottom:6px}.cos{font-size:11px;font-weight:700;color:#2563A8;text-transform:uppercase}.cdt{font-size:12px;color:#94A3B8}.ccli{font-size:15px;font-weight:700;margin-bottom:6px}.cdet{font-size:13px;color:#475569;margin-bottom:3px}.cdesc{font-size:13px;color:#475569;background:#f0f4f8;border-radius:6px;padding:8px;margin-top:6px}.rod{text-align:center;font-size:11px;color:#94A3B8;margin-top:16px;padding-top:10px;border-top:1px solid #E2E8F0}@media print{body{background:#fff}.dica,.btimp{display:none}.c{box-shadow:none;border:1px solid #E2E8F0}}</style></head><body><div class="cab"><h2>Agenda de Servicos - Satellite Topografia</h2><p>' + registros.length + ' registro(s) - ' + data + '</p></div><div class="dica">iPhone: Compartilhar &rarr; Imprimir &rarr; Pressione a previa &rarr; Compartilhar &rarr; Salvar em Arquivos</div><button class="btimp" onclick="window.print()">Imprimir / Salvar PDF</button>' + cards + '<div class="rod">Satellite Topografia Ltda - CNPJ 04.511.987/0001-60 - ' + data + '</div></body></html>';
+  var blob = new Blob([conteudo], {type:'text/html;charset=utf-8'});
+  window.open(URL.createObjectURL(blob), '_blank');
+  mostrarToast('Pagina PDF aberta!');
+}
+
+function abrirCopiarCSV() {
+  fecharExport();
+  var linhas = gerarLinhas();
+  var todas  = [CABECALHO].concat(linhas);
+  var csv    = '';
+  for (var i = 0; i < todas.length; i++) {
+    var row = [];
+    for (var j = 0; j < todas[i].length; j++) {
+      var s = String(todas[i][j] == null ? '' : todas[i][j]);
+      if (s.indexOf('\t') !== -1 || s.indexOf('"') !== -1 || s.indexOf('\n') !== -1) s = '"' + s.replace(/"/g, '""') + '"';
+      row.push(s);
+    }
+    csv += row.join('\t') + '\n';
+  }
+  document.getElementById('csv-conteudo').value = csv;
+  document.getElementById('modal-csv').className = 'modal-csv open';
+}
+function fecharCSV() { document.getElementById('modal-csv').className = 'modal-csv'; }
+function copiarCSV() {
+  var ta = document.getElementById('csv-conteudo');
+  ta.select();
+  try { document.execCommand('copy'); mostrarToast('Copiado!'); } catch(e) { mostrarToast('Selecione e copie manualmente'); }
+}
+
+function exportarXLSX() {
+  fecharExport();
+  var linhas = gerarLinhas();
+  var ws = XLSX.utils.aoa_to_sheet([CABECALHO].concat(linhas));
+  ws['!cols'] = [{wch:12},{wch:10},{wch:26},{wch:22},{wch:28},{wch:8},{wch:18},{wch:22},{wch:30},{wch:12},{wch:12},{wch:16},{wch:10},{wch:14},{wch:50}];
+  var wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Servicos');
+  XLSX.writeFile(wb, 'Agenda_Servicos_' + hoje() + '.xlsx');
+  mostrarToast('Excel baixado!');
+}
+
+function esc(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function fmtData(d) {
+  if (!d) return '';
+  var p = String(d).split('-');
+  return (p.length === 3) ? p[2] + '/' + p[1] + '/' + p[0] : String(d);
+}
+function hoje() {
+  var d = new Date();
+  var m = d.getMonth() + 1;
+  var dia = d.getDate();
+  return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (dia < 10 ? '0' : '') + dia;
+}
+function mostrarToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show';
+  setTimeout(function() { t.className = 'toast'; }, 2500);
+}
+
+document.getElementById('data').value = hoje();
+document.getElementById('btn-salvar').onclick = salvarRegistro;
+document.getElementById('btn-add-aux').onclick = adicionarAux;
+</script>
+</body>
+</html>
